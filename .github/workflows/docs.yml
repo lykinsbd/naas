@@ -36,7 +36,7 @@ jobs:
         # the bundled markdownlint engine, which introduces new lint rules in
         # minor releases. v23.1.0 enabled MD060 by default and broke the v2.1.0
         # release PR. See #472, #461, #462.
-        uses: DavidAnson/markdownlint-cli2-action@v24.1.0
+        uses: DavidAnson/markdownlint-cli2-action@v25.1.0
         with:
           globs: |
             README.md
