@@ -4,7 +4,7 @@
 
 NAAS provides a production-ready REST API for [Netmiko](https://github.com/ktbyers/netmiko), enabling network automation through HTTP instead of SSH. Run commands on network devices, manage configurations, and integrate with existing tools — all through a simple API backed by an asynchronous job queue.
 
-This package is the server component. For the Python client library see [`naas-client`](../naas-client), and for the MCP server see [`naas-mcp`](../naas-mcp).
+This package is the server component. For the Python client library see [`naas-api-client`](../naas-client), and for the MCP server see [`naas-mcp`](../naas-mcp).
 
 ## Quick Start
 

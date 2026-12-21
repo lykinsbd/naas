@@ -17,8 +17,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "fastmcp>=2.0",
-    "naas-client>=1.0.0a1",
+    "fastmcp>=3.4.10,<4",
+    "naas-api-client>=1.0.0a1",
     "pyjwt>=2.15.1",
     "redis>=8.0.1",
 ]
@@ -68,4 +68,4 @@ fail_under = 100
 show_missing = true
 
 [tool.uv.sources]
-naas-client = { workspace = true }
+naas-api-client = { workspace = true }
