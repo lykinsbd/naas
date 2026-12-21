@@ -17,7 +17,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from invoke import MockContext, Result
-
 from tasks import (
     HELM_CHART,
     K8S_API_DEPLOYMENT,
