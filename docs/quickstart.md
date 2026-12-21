@@ -45,7 +45,7 @@ The default `docker-compose.yml` ships with Basic Auth credentials `admin:admin`
 === "Python Client"
 
     ```bash
-    pip install naas-client
+    pip install naas-api-client
     ```
 
     ```python
@@ -64,7 +64,7 @@ The default `docker-compose.yml` ships with Basic Auth credentials `admin:admin`
 === "CLI"
 
     ```bash
-    pip install naas-client[cli]
+    pip install naas-api-client[cli]
 
     naas --url https://localhost:8443 --username admin --password admin --no-verify \
       send-command --host 192.168.1.1 --platform cisco_ios --wait "show version"
