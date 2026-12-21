@@ -17,9 +17,11 @@ Get NAAS up and running in 5 minutes using Docker Compose.
 
 ## 1. Clone and start
 
+The compose file lives in `packages/naas/`. `docker compose up -d` pulls the published image from GHCR (`NAAS_VERSION` selects the tag, default `latest`; published starting with 2.3.0). To build the image from your checkout instead, run `docker compose up -d --build`.
+
 ```bash
 git clone https://github.com/lykinsbd/naas.git
-cd naas
+cd naas/packages/naas
 docker compose up -d
 curl -k https://localhost:8443/v2/healthcheck
 ```

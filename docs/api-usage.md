@@ -713,7 +713,7 @@ Connection pooling is automatically disabled for:
 
 ### Configuration
 
-Set via environment variables (see [Kubernetes deployment](kubernetes.md#configuration)):
+Set via environment variables (see [Kubernetes deployment](deployment/environment-variables.md)):
 
 ```yaml
 CONNECTION_POOL_ENABLED: "true"  # Enable pooling (default)

@@ -379,7 +379,16 @@ uv run invoke release-bump 1.3.0 --dry-run    # preview without doing anything
 uv run invoke release-bump 1.3.0 --no-push    # commit + tag locally, skip push
 ```
 
-The task validates the working tree, branch, and version before any side effect, then commits, tags, and pushes atomically. CI takes over from the tag push to create the GitHub Release.
+The task validates the working tree, branch, and version before any side effect, then commits, tags, and pushes atomically. CI takes over from the tag push to create the GitHub Release and push the GHCR images (`naas`, `naas-mcp`). Final releases also pin `charts/naas/Chart.yaml` `appVersion`.
+
+PyPI packages release independently from a `release/X.Y` branch:
+
+```bash
+uv run invoke release-package client 1.0.0a2 --dry-run   # naas-api-client, tag client-v1.0.0a2
+uv run invoke release-package mcp 0.1.0a2                # mcp-server-naas, tag mcp-v0.1.0a2
+```
+
+`publish-pypi.yml` publishes via trusted publishing (environments `pypi` / `pypi-mcp`; no tokens). See "What gets published" in `docs/development.md`.
 
 ## Proactive Checks
 

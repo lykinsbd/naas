@@ -1,5 +1,6 @@
 services:
   naas-mcp:
+    image: ghcr.io/lykinsbd/naas-mcp:${NAAS_VERSION:-latest}
     build:
       context: .
       dockerfile: packages/naas-mcp/Dockerfile

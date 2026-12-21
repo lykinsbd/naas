@@ -110,6 +110,16 @@ Authoring on `release/X.Y` first means the fragment exists on only one branch li
 
 See `docs/development.md` § "Fixing bugs during an in-progress release" for the practical workflow.
 
+### What gets published
+
+* Container images (`ghcr.io/lykinsbd/naas`, `ghcr.io/lykinsbd/naas-mcp`, multi-arch) are built by the `images` job of `release.yml` on every `v*` tag. Tags are the bare version; final versions also get `X.Y` and `latest`.
+* PyPI packages `naas-api-client` and `mcp-server-naas` are published by `publish-pypi.yml` on `client-v*` and `mcp-v*` tags, created by `inv release-package client|mcp VERSION` (same commit-and-atomic-tag-push shape as `release-bump`). They version independently of the server.
+* Publishing uses PyPI trusted publishing (OIDC, no token) through the GitHub environments `pypi` and `pypi-mcp`, which are registered on PyPI together with the workflow filename.
+* GHCR packages must be set to public once, after their first push.
+* `inv release-bump` also pins `charts/naas/Chart.yaml` `appVersion` on final releases.
+
+CI still never commits to branches or creates tags. Tracked in #577.
+
 ### Tag location and merge strategy
 
 * Tags are created at the SHA on `release/X.Y` by the `inv release-bump` task, immediately before push
