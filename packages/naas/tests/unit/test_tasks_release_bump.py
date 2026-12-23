@@ -218,9 +218,14 @@ def _git_context(branch="release/2.3", dirty="", behind="0"):
 
 @pytest.fixture
 def pinned_versions(monkeypatch):
-    """Pin current versions so dry-run tests do not break when versions are bumped."""
+    """Pin current versions and fragments so dry-run tests do not depend on the working tree.
+
+    On a release branch towncrier has already consumed every fragment, so a final-release
+    dry-run would otherwise abort with "no changelog fragments".
+    """
     import tasks
 
+    monkeypatch.setattr(tasks, "_list_fragment_files", lambda: [Path("1.feature.md")])
     monkeypatch.setattr(tasks, "_read_pyproject_version", lambda path=None: "2.3.0rc1" if path is None else "1.0.0a1")
 
 
