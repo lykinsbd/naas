@@ -1,11 +1,11 @@
 # Python Client Library
 
-`naas-client` is the official Python client for NAAS. It provides typed, ergonomic access to the v2 API with both synchronous and asynchronous support.
+`naas-api-client` is the official Python client for NAAS. It provides typed, ergonomic access to the v2 API with both synchronous and asynchronous support.
 
 ## Installation
 
 ```bash
-pip install naas-client
+pip install naas-api-client
 ```
 
 ## Quick Start
@@ -153,7 +153,7 @@ client = NaasClient(
 Install with the `cli` extra:
 
 ```bash
-pip install naas-client[cli]
+pip install naas-api-client[cli]
 ```
 
 ### Configuration
@@ -226,4 +226,4 @@ naas --install-completion bash  # or zsh, fish
 
 - **Python**: 3.11+
 - **NAAS server**: ≥ 2.0
-- **Versioning**: `naas-client` uses independent SemVer (see [ADR 0001](adr/0001-python-client-library-integration.md))
+- **Versioning**: `naas-api-client` uses independent SemVer (see [ADR 0001](adr/0001-python-client-library-integration.md))

@@ -1,0 +1,88 @@
+name: Publish to PyPI
+
+# Tag-driven. Tags are created by `inv release-package client|mcp VERSION`:
+#   client-vX.Y.Z[...]  -> naas-api-client   (GitHub environment: pypi)
+#   mcp-vX.Y.Z[...]     -> mcp-server-naas   (GitHub environment: pypi-mcp)
+# Publishing uses PyPI trusted publishing (OIDC); there is no API token.
+# The workflow filename and environment names are registered on PyPI as the
+# trusted publishers, so do not rename them.
+on:
+  push:
+    tags:
+      - 'client-v*'
+      - 'mcp-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.map.outputs.package }}
+      environment: ${{ steps.map.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Map tag to package
+        id: map
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          case "$TAG" in
+            client-v*)
+              echo "package=naas-api-client" >> "$GITHUB_OUTPUT"
+              echo "dir=packages/naas-client" >> "$GITHUB_OUTPUT"
+              echo "environment=pypi" >> "$GITHUB_OUTPUT"
+              echo "version=${TAG#client-v}" >> "$GITHUB_OUTPUT"
+              ;;
+            mcp-v*)
+              echo "package=mcp-server-naas" >> "$GITHUB_OUTPUT"
+              echo "dir=packages/naas-mcp" >> "$GITHUB_OUTPUT"
+              echo "environment=pypi-mcp" >> "$GITHUB_OUTPUT"
+              echo "version=${TAG#mcp-v}" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::Unexpected tag '$TAG'."
+              exit 1
+              ;;
+          esac
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Verify tag matches package version
+        env:
+          PKG_DIR: ${{ steps.map.outputs.dir }}
+          TAG_VERSION: ${{ steps.map.outputs.version }}
+        run: |
+          PKG_VERSION=$(python3 -c "import tomllib,sys; print(tomllib.load(open(sys.argv[1] + '/pyproject.toml','rb'))['project']['version'])" "$PKG_DIR")
+          if [[ "$PKG_VERSION" != "$TAG_VERSION" ]]; then
+            echo "::error::Tag version '$TAG_VERSION' does not match $PKG_DIR/pyproject.toml version '$PKG_VERSION'."
+            exit 1
+          fi
+
+      - name: Build distributions
+        run: uv build --package "${{ steps.map.outputs.package }}" --out-dir dist
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: ${{ needs.build.outputs.environment }}
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1

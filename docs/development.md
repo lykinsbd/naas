@@ -28,6 +28,15 @@ uv run invoke export-spec   # Regenerate docs/swagger/openapi.json
 uv run invoke clean         # Remove generated files
 ```
 
+### Tool prerequisites
+
+The Python tools above (invoke, ruff, mypy, pytest, towncrier) come from `uv sync --extra dev`. Documentation tooling has two parts:
+
+- **mkdocs and plugins**: included in the `docs` dependency group; bare `uv sync` (which includes `dev`, which includes `docs`) installs them automatically.
+- **Vale prose linter**: a Go binary, not a Python package. The repo ships a `.mise.toml` that pins the Vale version. Install [mise](https://mise.jdx.dev/) and run `mise install` to fetch it. CI uses the same pinned version via `errata-ai/vale-action@v2`.
+
+If you'd rather not install mise, install Vale yourself at the version listed in `.mise.toml` (Homebrew, asdf, aqua, or the GitHub release tarball all work). Vale isn't required for most contributions — CI runs prose-lint regardless.
+
 ## Branching Strategy
 
 NAAS uses a Git Flow-inspired model with long-lived release branches.
@@ -306,6 +315,33 @@ uv run invoke release-bump 1.3.1
 
 This appends a v1.3.1 section to `CHANGELOG.md`, tags `v1.3.1`, and pushes. Then PR `release/1.3 → main` (merge-commit). When that PR merges, `sync-release.yml` opens a `main → develop` PR; merge that. The develop bump job is skipped for patch releases.
 
+### Fixing bugs during an in-progress release
+
+If you discover a bug between cutting `release/X.Y` and shipping `X.Y.0` final (e.g. between beta and final), where to author the fix matters:
+
+**Author on `release/X.Y` first**, then forward-port to develop. Reverse the usual fix-on-develop-first flow.
+
+```bash
+# Branch from release/X.Y
+git checkout release/X.Y && git pull
+git checkout -b fix/issue-description
+
+# Fix + fragment, PR to release/X.Y, merge with rebase or squash
+gh pr create --base release/X.Y --head fix/issue-description
+# (after merge)
+
+# Forward-port the merged fix commit to develop
+git checkout develop && git pull
+git cherry-pick <merged-fix-sha>
+git push origin develop  # or PR if develop requires it
+```
+
+**Why**: changelog fragments are file additions. If the same fragment is added on both develop and release/X.Y independently (which happens if you fix on develop first and cherry-pick to release/X.Y), the fragment ends up "added on both branches with the same content but different file modes" from git's perspective. After the release commit consumes the fragment on release/X.Y (deletes it), the eventual `main → develop` sync-merge can resurrect the fragment on develop because it sees an "added on develop, deleted on main" situation that defaults to keep. The orphan then needs manual cleanup before the next release.
+
+Authoring on `release/X.Y` first eliminates this: the fragment exists ONLY on release/X.Y (and what merges forward to main, then to develop). Develop never independently adds it. The 3-way merge sees a clean addition with no conflict.
+
+This pattern is described in ADR 0011 § "Fixing bugs found during a release" and was added after #503.
+
 ### Common mistakes to avoid
 
 | ❌ Don't | ✅ Do |
@@ -319,17 +355,33 @@ This appends a v1.3.1 section to `CHANGELOG.md`, tags `v1.3.1`, and pushes. Then
 | Branch hotfixes from `main` | Branch from `release/X.Y` |
 | Delete `release/X.Y` branches | Keep them forever (protected by repo ruleset) |
 
+### What gets published
+
+| Artifact | Trigger | Workflow | Destination |
+| --- | --- | --- | --- |
+| GitHub Release (Postman + OpenAPI) | `vX.Y.Z[bN\|rcN]` tag | `release.yml` | GitHub Releases |
+| Container images `naas`, `naas-mcp` | `vX.Y.Z[bN\|rcN]` tag | `release.yml` (`images` job) | `ghcr.io/lykinsbd/naas`, `ghcr.io/lykinsbd/naas-mcp` (linux/amd64, linux/arm64) |
+| `naas-api-client` | `client-vX.Y.Z...` tag | `publish-pypi.yml` | PyPI |
+| `mcp-server-naas` | `mcp-vX.Y.Z...` tag | `publish-pypi.yml` | PyPI |
+
+- **Images** are tagged with the bare version (`2.3.0rc2`). Final versions also get `X.Y` and `latest`. Prereleases never move `latest`.
+- **PyPI packages** are released independently of the server with `uv run invoke release-package client|mcp VERSION` (also supports `--dry-run` and `--no-push`). It bumps the package version, runs `uv lock`, commits `chore(release): <pypi-name> <version>`, tags `client-vVERSION` or `mcp-vVERSION`, and pushes atomically. `publish-pypi.yml` fails if the tag version differs from the package's `pyproject.toml`.
+- **Trusted publishing:** PyPI authenticates the workflow by OIDC; there is no API token. The trusted publishers on PyPI are registered for workflow `publish-pypi.yml` and GitHub environments `pypi` (`naas-api-client`) and `pypi-mcp` (`mcp-server-naas`). Do not rename the workflow or the environments without updating PyPI.
+- **GHCR visibility:** the first push creates each package as private. Set `naas` and `naas-mcp` to public in the package settings on GitHub (once) so users can pull without credentials.
+- The client's PyPI name is `naas-api-client` (`naas-client` is taken on PyPI). The import package is still `naas_client`.
+
 ### Version bump locations
 
 - **Only edit:** `packages/naas/pyproject.toml` — but use `inv release-bump`, not a hand edit.
-- **Auto-updated by `inv release-bump`:** `uv.lock`, `CHANGELOG.md` (final releases only), `k8s/api/deployment.yaml`, `k8s/worker/deployment.yaml`.
+- **Auto-updated by `inv release-bump`:** `uv.lock`, `CHANGELOG.md` (final releases only), `k8s/api/deployment.yaml`, `k8s/worker/deployment.yaml`, `charts/naas/Chart.yaml` (`appVersion`, final releases only).
 - **Never edit by hand for releases:** `CHANGELOG.md` content above the towncrier marker. (It IS fine to edit older CHANGELOG.md content for typo fixes or back-corrections — those are normal docs PRs to develop.)
 
 ### What CI does for releases
 
-CI's only release job is to create the GitHub Release artifact after a tag is pushed:
+CI's release jobs run after a tag is pushed (see [What gets published](#what-gets-published)):
 
-- `release.yml` (triggered by `push: tags: 'v*'`) validates the tag, extracts the changelog excerpt for finals (or renders unconsumed fragments via `towncrier build --draft` for prereleases), generates the Postman + OpenAPI release artifacts, and creates the GitHub Release.
+- `release.yml` (triggered by `push: tags: 'v*'`) validates the tag, extracts the changelog excerpt for finals (or renders unconsumed fragments via `towncrier build --draft` for prereleases), generates the Postman + OpenAPI release artifacts, and creates the GitHub Release. Its `images` job then builds and pushes the GHCR images.
+- `publish-pypi.yml` (triggered by `client-v*` / `mcp-v*` tags) builds and publishes the PyPI packages.
 - `sync-release.yml` (triggered when a `release/X.Y → main` PR merges, finals only) opens the `main → develop` sync PR and the develop-bump PR.
 
 CI does NOT bump versions, write to `CHANGELOG.md`, push tags, or commit to branches. All of that is the human's responsibility, done in one shot via `inv release-bump`.

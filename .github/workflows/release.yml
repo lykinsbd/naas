@@ -42,14 +42,14 @@ jobs:
             echo "✅ Final release tag: $TAG (version $VERSION)"
           fi
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           # Check out the tagged commit. fetch-depth: 0 so towncrier can
           # render unconsumed fragments for prerelease bodies.
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -121,7 +121,7 @@ jobs:
           fi
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -145,3 +145,74 @@ jobs:
           files: |
             naas-v${{ steps.parse.outputs.version }}.postman_collection.json
             naas-v${{ steps.parse.outputs.version }}.openapi.json
+
+  # Build and publish multi-arch container images to GHCR. A failure here
+  # fails the run (the GitHub Release above is already created by then, so
+  # re-run only this job after fixing the cause). Images are tagged with the
+  # bare version (2.3.0rc2); final versions also get X.Y and latest.
+  images:
+    name: Publish ${{ matrix.image }} image
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: naas
+            dockerfile: packages/naas/Dockerfile
+          - image: naas-mcp
+            dockerfile: packages/naas-mcp/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compute tags
+        id: tags
+        run: |
+          VERSION="${{ needs.release.outputs.version }}"
+          echo "minor=${VERSION%.*}" >> "$GITHUB_OUTPUT"
+          if [[ "${{ needs.release.outputs.is_prerelease }}" == "true" ]]; then
+            echo "final=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "final=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/lykinsbd/${{ matrix.image }}
+          tags: |
+            type=raw,value=${{ needs.release.outputs.version }}
+            type=raw,value=${{ steps.tags.outputs.minor }},enable=${{ steps.tags.outputs.final }}
+            type=raw,value=latest,enable=${{ steps.tags.outputs.final }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/lykinsbd/naas
+            org.opencontainers.image.version=${{ needs.release.outputs.version }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}

@@ -13,7 +13,7 @@ jobs:
     outputs:
       client: ${{ steps.filter.outputs.client }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
         id: filter
         with:
@@ -33,7 +33,7 @@ jobs:
         python-version: ['3.11', '3.12', '3.13', '3.14']
     name: client-tests (${{ matrix.python-version }})
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -41,7 +41,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: uv sync --package naas-client --extra dev --extra cli
+        run: uv sync --package naas-api-client --extra dev --extra cli
 
       - name: Run ruff linter
         run: uv run ruff check --config packages/naas-client/pyproject.toml packages/naas-client/naas_client/ packages/naas-client/tests/ --exclude packages/naas-client/naas_client/_generated.py
@@ -53,7 +53,7 @@ jobs:
         run: uv run mypy --config-file packages/naas-client/pyproject.toml packages/naas-client/naas_client/
 
       - name: Run tests
-        run: uv run --package naas-client pytest packages/naas-client/tests --ignore=packages/naas-client/tests/integration --cov=naas_client --cov-report=xml --cov-config=packages/naas-client/pyproject.toml
+        run: uv run --package naas-api-client pytest packages/naas-client/tests --ignore=packages/naas-client/tests/integration --cov=naas_client --cov-report=xml --cov-config=packages/naas-client/pyproject.toml
 
   client-integration:
     needs: [changes]
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     name: client-integration
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -71,10 +71,10 @@ jobs:
       - name: Install dependencies
         run: |
           uv sync --package naas --extra dev
-          uv sync --package naas-client --extra dev --extra cli
+          uv sync --package naas-api-client --extra dev --extra cli
 
       - name: Run integration tests
-        run: uv run --package naas-client pytest packages/naas-client/tests/integration -v
+        run: uv run --package naas-api-client pytest packages/naas-client/tests/integration -v
 
   Client:
     if: always()

@@ -23,6 +23,7 @@ from naas.library.errorhandlers import api_error_generator
 from naas.library.otel import OTEL_ENABLED, init_telemetry
 from naas.library.worker_cache import get_cached_workers
 from naas.resources.api_keys import ApiKey, ApiKeyRotate, ApiKeys
+from naas.resources.batch import BatchSendCommand, BatchSendConfig, BatchStatus
 from naas.resources.cancel_job import CancelJob
 from naas.resources.contexts import Contexts
 from naas.resources.failed_jobs import FailedJobs, ReplayJob
@@ -120,6 +121,7 @@ api.add_resource(ApiKey, "/v1/api-keys/<string:key_id>")
 api.add_resource(ApiKeyRotate, "/v1/api-keys/<string:key_id>/rotate")
 
 # v2 routes (hyphenated, RBAC/context auth enforced)
+api.add_resource(HealthCheck, "/v2/healthcheck", endpoint="healthcheck_v2")
 api.add_resource(SendCommand, "/v2/send-command", endpoint="send_command_v2")
 api.add_resource(SendCommandStructured, "/v2/send-command-structured", endpoint="send_command_structured_v2")
 api.add_resource(SendConfig, "/v2/send-config", endpoint="send_config_v2")
@@ -139,9 +141,23 @@ api.add_resource(Contexts, "/v2/contexts", endpoint="contexts_v2")
 api.add_resource(ApiKeys, "/v2/api-keys", endpoint="api_keys_v2")
 api.add_resource(ApiKey, "/v2/api-keys/<string:key_id>", endpoint="api_key_v2")
 api.add_resource(ApiKeyRotate, "/v2/api-keys/<string:key_id>/rotate", endpoint="api_key_rotate_v2")
+api.add_resource(BatchSendCommand, "/v2/send-command/batch", endpoint="batch_send_command_v2")
+api.add_resource(BatchSendConfig, "/v2/send-config/batch", endpoint="batch_send_config_v2")
+api.add_resource(BatchStatus, "/v2/batches/<string:batch_id>", endpoint="batch_status_v2")
 
-# Legacy unversioned routes (deprecated aliases — kept for backward compatibility)
-_DEPRECATED_PREFIXES = ("/v1/", "/send_command", "/send_config", "/healthcheck")
+# Legacy unversioned routes (deprecated aliases — kept for backward compatibility).
+# Note: "/healthcheck" is intentionally NOT in this list. It is a permanent
+# operational endpoint consumed by k8s probes, Docker HEALTHCHECK, etc., and is
+# not part of the API versioning contract. See docs/adr/0012-unversioned-health-endpoint.md.
+# "/v1/healthcheck" IS deprecated, via the "/v1/" prefix below, alongside other v1 routes.
+_DEPRECATED_PREFIXES = ("/v1/", "/send_command", "/send_config")
+
+# Sunset date for /v1/ and unversioned routes (RFC 8594 Sunset header).
+# This is a public commitment to API clients communicated since v2.0.
+# DO NOT change this value without explicit team decision and a corresponding
+# entry in the changelog. The actual removal is tracked by the v3.0 milestone.
+# See: docs/upgrading.md, docs/adr/0007-api-versioning-strategy.md
+_DEPRECATION_SUNSET_DATE = "2027-01-01"
 
 
 @app.after_request
@@ -154,7 +170,7 @@ def add_version_headers(response):
     if request.path.startswith(_DEPRECATED_PREFIXES):
         response.headers["X-API-Deprecated"] = "true"
         response.headers["Deprecation"] = "true"
-        response.headers["Sunset"] = "2027-01-01"
+        response.headers["Sunset"] = _DEPRECATION_SUNSET_DATE
         response.headers["Link"] = '</v2/>; rel="successor-version"'
     # Rate limit headers
     if hasattr(g, "rate_limit_limit"):

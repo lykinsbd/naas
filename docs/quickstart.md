@@ -2,6 +2,11 @@
 
 Get NAAS up and running in 5 minutes using Docker Compose.
 
+!!! warning "Use `/v2/` for new integrations"
+    The `/v1/*` and legacy unversioned data-plane routes (`/send_command`, `/send_config`) are deprecated and **will be removed in NAAS v3.0** (sunset: 2027-01-01). All examples below use `/v2/` routes. If you're migrating an existing integration, see [Upgrading to v2.0](upgrading.md).
+
+    The `/healthcheck` endpoint (unversioned) is **not** deprecated — it remains as a permanent operational endpoint for infrastructure probes.
+
 !!! tip "Prefer Kubernetes?"
     If you already have a cluster, skip this and go to the [Helm chart deployment](kubernetes.md).
 
@@ -12,11 +17,13 @@ Get NAAS up and running in 5 minutes using Docker Compose.
 
 ## 1. Clone and start
 
+The compose file lives in `packages/naas/`. `docker compose up -d` pulls the published image from GHCR (`NAAS_VERSION` selects the tag, default `latest`; published starting with 2.3.0). To build the image from your checkout instead, run `docker compose up -d --build`.
+
 ```bash
 git clone https://github.com/lykinsbd/naas.git
-cd naas
+cd naas/packages/naas
 docker compose up -d
-curl -k https://localhost:8443/healthcheck
+curl -k https://localhost:8443/v2/healthcheck
 ```
 
 Expected response (version will match your release):
@@ -40,7 +47,7 @@ The default `docker-compose.yml` ships with Basic Auth credentials `admin:admin`
 === "Python Client"
 
     ```bash
-    pip install naas-client
+    pip install naas-api-client
     ```
 
     ```python
@@ -59,7 +66,7 @@ The default `docker-compose.yml` ships with Basic Auth credentials `admin:admin`
 === "CLI"
 
     ```bash
-    pip install naas-client[cli]
+    pip install naas-api-client[cli]
 
     naas --url https://localhost:8443 --username admin --password admin --no-verify \
       send-command --host 192.168.1.1 --platform cisco_ios --wait "show version"

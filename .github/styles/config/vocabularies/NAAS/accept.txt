@@ -40,6 +40,14 @@ K/V
 WSGI
 healthcheck
 enqueueing
+async
+unversioned
+backpressure
+multipart
+autodetect
+Autodetect
+onboarding
+hardcoded
 
 # Network terms
 IP

@@ -28,7 +28,7 @@ jobs:
   markdown-lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Run markdownlint
         # Pinned to a specific minor version (rather than the @v23 major-floating
@@ -36,7 +36,7 @@ jobs:
         # the bundled markdownlint engine, which introduces new lint rules in
         # minor releases. v23.1.0 enabled MD060 by default and broke the v2.1.0
         # release PR. See #472, #461, #462.
-        uses: DavidAnson/markdownlint-cli2-action@v23.2.0
+        uses: DavidAnson/markdownlint-cli2-action@v24.1.0
         with:
           globs: |
             README.md
@@ -46,28 +46,31 @@ jobs:
   prose-lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: errata-ai/vale-action@v2
         with:
           files: '["README.md", "CONTRIBUTING.md", "docs/quickstart.md", "docs/api-usage.md", "docs/troubleshooting.md", "docs/security.md"]'
-          version: latest
+          # Pin to match .mise.toml so CI and local dev agree on the Vale version.
+          version: "3.12.0"
 
   prose-lint-changelog:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: errata-ai/vale-action@v2
         with:
           files: '["changes", "CHANGELOG.md"]'
+          # Pin to match .mise.toml so CI and local dev agree on the Vale version.
+          version: "3.12.0"
           fail_on_error: false
         continue-on-error: true
 
   link-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Check links in markdown files
         uses: gaurav-nelson/github-action-markdown-link-check@v1
@@ -79,7 +82,7 @@ jobs:
   check-openapi-spec:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -96,16 +99,16 @@ jobs:
   check-client-models:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
 
       - name: Install dependencies
-        run: uv sync --package naas-client --extra dev
+        run: uv sync --package naas-api-client --extra dev
 
       - name: Regenerate client models
-        run: uv run --package naas-client python packages/naas-client/scripts/generate_models.py
+        run: uv run --package naas-api-client python packages/naas-client/scripts/generate_models.py
 
       - name: Fail if generated models are out of date
         run: git diff --exit-code packages/naas-client/naas_client/_generated.py

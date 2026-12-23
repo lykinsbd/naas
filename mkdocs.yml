@@ -68,8 +68,11 @@ nav:
       - API: api-usage.md
       - Python Client & CLI: client.md
       - MCP Server: mcp-server.md
+      - MCP Remote (HTTP): mcp-remote.md
       - Structured Output: structured-output.md
+      - Platform Autodetect: platform-autodetect.md
       - Context Routing: contexts.md
+      - Batch Operations: batch-operations.md
       - Error Codes: error-codes.md
   - Operations:
       - Security: security.md
