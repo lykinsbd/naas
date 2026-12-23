@@ -4,7 +4,7 @@
 Cleans spectree's hash-suffixed schema names before running datamodel-codegen.
 
 Usage:
-    uv run --package naas-client python packages/naas-client/scripts/generate_models.py
+    uv run --package naas-api-client python packages/naas-client/scripts/generate_models.py
 """
 
 from __future__ import annotations

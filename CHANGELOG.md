@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- towncrier release notes start -->
 
+# NAAS 2.3.0 (2026-12-23)
+
+## 🔒 Security
+
+- Update dependencies for security fixes: `cryptography` 50.0.2, `pyjwt` 2.15.1 and `pydantic` 2.14.1, plus `authlib`, `urllib3`, `werkzeug`, `certifi`, `anyio`, `dnspython`, `mcp` and `opentelemetry-*` in the lockfile. `fastmcp` is constrained to `>=3.4.10,<4` for the MCP server. ([#563](https://github.com/lykinsbd/naas/issues/563))
+
+## ⚠️ Deprecations
+
+- Un-deprecate the unversioned /healthcheck endpoint. Per ADR 0012, /healthcheck is now treated as a permanent operational endpoint for k8s probes, Docker HEALTHCHECK, and similar infrastructure tooling — it does not emit deprecation headers and will not be removed in v3.0. The versioned /v1/healthcheck remains deprecated alongside other /v1/ routes; /v2/healthcheck is now also registered for clients that want an explicit version. Deprecation banners across README and docs no longer list /healthcheck among the deprecated unversioned aliases (/send_command and /send_config are still deprecated). ([#512](https://github.com/lykinsbd/naas/issues/512))
+
+## ✨ Features
+
+- Add batch/bulk operations: `POST /v2/send-command/batch` and `POST /v2/send-config/batch` fan out commands to multiple devices in a single API call, `GET /v2/batches/{batch_id}` provides aggregate status. Supports per-device credential overrides, per-device context routing, rate limit integration (cost = N devices), and queue depth checks. ([#88](https://github.com/lykinsbd/naas/issues/88))
+- Add streamable-http transport to the MCP server for remote/shared deployments. MCP clients authenticate using existing NAAS JWT API keys (Bearer tokens), with RBAC enforcement at the MCP layer. Same API keys work for both direct API and MCP access. ([#436](https://github.com/lykinsbd/naas/issues/436))
+- Publish release artifacts. Multi-arch (`linux/amd64`, `linux/arm64`) container images `ghcr.io/lykinsbd/naas` and `ghcr.io/lykinsbd/naas-mcp` are now built and pushed to GHCR on every release tag (final versions also get `X.Y` and `latest` tags), and the Python client and MCP server are published to PyPI through trusted publishing (`inv release-package client|mcp`). The client's PyPI distribution is renamed from `naas-client` to `naas-api-client` because the old name is taken on PyPI: install it with `pip install naas-api-client`. The `naas_client` import package and the `naas` CLI are unchanged. The Helm chart `appVersion` is now set by `inv release-bump` on final releases. ([#577](https://github.com/lykinsbd/naas/issues/577))
+
+## 🐛 Bug Fixes
+
+- Fix two bugs in the post-release CI automation discovered while cutting v2.2.0: (1) the changelog-check workflow now skips release-branch PRs into main since towncrier already consumed all fragments during the release commit, and (2) sync-release.yml now triggers on the release-branch → main PR merge instead of on tag push, so main has the new commits when the main → develop sync PR is opened. The bump-develop job is also gated on this same trigger. ([#497](https://github.com/lykinsbd/naas/issues/497))
+- Split sync-release.yml's bump-develop job into a separate workflow (bump-develop.yml) that triggers on the main → develop sync PR merge instead of on the release/X.Y → main merge. The previous behavior branched bump-develop from develop before the sync PR opened, causing its diff to be stale by the time the sync PR merged. With the split, bump-develop runs after develop is in its post-release state. Also documents the 'fix-on-release-branch-first' pattern in development.md, ADR 0011, and the agent prompt to avoid orphan changelog fragments (#503). ([#501](https://github.com/lykinsbd/naas/issues/501))
+- Fix the docs-lint, docs-prose, and docs-links invoke tasks that referenced README.md, CONTRIBUTING.md, and docs/ relative to the repo root despite tasks.py running from packages/naas. The tasks now wrap their shell-out in 'with c.cd(REPO_ROOT)' so they work from any cwd. Affects nobody who only ran 'invoke docs-check' from the repo root, but the documented 'cd packages/naas; uv run invoke docs-check' workflow now works as advertised. ([#517](https://github.com/lykinsbd/naas/issues/517))
+- Fix the `naas` package build: point `readme` at the package-local `packages/naas/README.md` instead of the out-of-tree `../../README.md`, which newer hatchling rejects (`ValueError: Readme path must be within the project directory`). This was failing every CI job at the editable-build step. ([#561](https://github.com/lykinsbd/naas/issues/561))
+- Fix the Quick Start: the Docker Compose file lives in `packages/naas/`, not the repository root. The README and quickstart now run `docker compose up -d` from `packages/naas`, the compose file pulls `ghcr.io/lykinsbd/naas:${NAAS_VERSION:-latest}` (use `--build` to build locally), and the broken `kubernetes.md#configuration` link in the API usage guide points to the environment variable reference. ([#577](https://github.com/lykinsbd/naas/issues/577))
+
+## 📚 Documentation
+
+- Surface the v1 / unversioned API deprecation more prominently. README.md's curl example, docs/quickstart.md, and docs/api-usage.md now use /v2/ routes; README.md, docs/index.md, docs/quickstart.md, and docs/api-usage.md include a deprecation banner naming the 2027-01-01 sunset date and linking to upgrading.md. The hardcoded sunset date in app.py is now a named constant with a comment explaining its public-commitment status. ([#508](https://github.com/lykinsbd/naas/issues/508))
+- Rebalance docs/structured-output.md so TextFSM and TTP are presented as the two supported parsers (TextFSM remains primary). Move Platform Autodetect content out of the structured-output page into a new dedicated docs/platform-autodetect.md reference page, added to the Usage section of the docs nav. Fix the deprecated /v1/ URL in the structured-output TTP example. Disable Microsoft.Dashes vale rule because the project consistently uses spaced em-dashes. ([#510](https://github.com/lykinsbd/naas/issues/510))
+
+## 🔧 Internal Changes
+
+- Consolidate documentation dependencies into a single 'docs' dependency group at the workspace root. The 'dev' group now includes 'docs' transitively via include-group, so contributors get all five mkdocs plugins with a bare 'uv sync' — no more '--with mkdocs-...' overrides for local doc builds. Read the Docs is switched to native uv install ('method: uv', 'command: sync', 'groups: [docs]') and the duplicated 'docs/requirements.txt' is removed. Single source of truth in pyproject.toml. ([#514](https://github.com/lykinsbd/naas/issues/514))
+- Pin the Vale prose linter version via a new .mise.toml at the repo root. Contributors install mise (or asdf, or aqua) and run 'mise install' to get the same Vale binary CI uses (vale-action is now pinned to the matching version). Updated CONTRIBUTING.md and docs/development.md with setup instructions and an alternative install path for contributors who'd rather install Vale directly. ([#515](https://github.com/lykinsbd/naas/issues/515))
+- Batch safe dependency updates: gunicorn 26.0, mkdocs-material 9.7.7, mkdocs-swagger-ui-tag 0.8.1, netmiko 4.7.0, pydantic 2.13.4, pytest 9.1.1, rich 15.0.0, types-requests 2.33.0.20260712. ([#535](https://github.com/lykinsbd/naas/issues/535))
+- Upgrade mypy from 1.19.1 to 2.3.0 (supersedes Dependabot PR #524 which proposed 2.1.0).
+- Upgrade redis-py to 8.x, rq to 2.10, and fakeredis to 2.36+ for improved connection resilience and redis-py 8.0 compatibility.
+- Upgrade ruff to 0.16.x (no code changes needed; explicit rule selection overrides new defaults).
+- Upgrade transitive dependencies: cryptography 50.0, mcp 1.29, msgpack 1.2.1, pydantic-settings 2.14.2 (security fix), python-engineio 4.13.4, python-multipart 0.0.32, python-socketio 5.16.3, soupsieve 2.9.1, starlette 1.3.1.
+
 # NAAS 2.2.0 (2026-05-20)
 
 ## 🔒 Security

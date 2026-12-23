@@ -25,6 +25,8 @@ All NAAS configuration is driven by environment variables. Set these in your Hel
 | `JOB_TTL_SUCCESS` | `86400` | Seconds to retain successful job results in Redis (default: 24h) |
 | `JOB_TTL_FAILED` | `604800` | Seconds to retain failed job results in Redis (default: 7 days) |
 | `FAILED_JOB_MAX_RETAIN` | `500` | Maximum number of failed jobs to retain in the dead letter queue |
+| `BATCH_MAX_DEVICES` | `100` | Maximum devices accepted in one batch request (exceeding returns 422) |
+| `BATCH_MAX_COMMANDS` | `50` | Maximum commands accepted in one batch request (exceeding returns 422) |
 
 ## Worker
 

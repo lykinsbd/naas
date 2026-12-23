@@ -14,7 +14,7 @@ services:
     restart: unless-stopped
 
   api:
-    image: naas:1.0.0a1
+    image: ghcr.io/lykinsbd/naas:${NAAS_VERSION:-latest}
     build:
       context: ../..
       dockerfile: packages/naas/Dockerfile
@@ -41,7 +41,7 @@ services:
         max-file: "2"
 
   worker:
-    image: naas:1.0.0a1
+    image: ghcr.io/lykinsbd/naas:${NAAS_VERSION:-latest}
     build:
       context: ../..
       dockerfile: packages/naas/Dockerfile

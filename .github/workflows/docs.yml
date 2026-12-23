@@ -105,10 +105,10 @@ jobs:
         uses: astral-sh/setup-uv@v7
 
       - name: Install dependencies
-        run: uv sync --package naas-client --extra dev
+        run: uv sync --package naas-api-client --extra dev
 
       - name: Regenerate client models
-        run: uv run --package naas-client python packages/naas-client/scripts/generate_models.py
+        run: uv run --package naas-api-client python packages/naas-client/scripts/generate_models.py
 
       - name: Fail if generated models are out of date
         run: git diff --exit-code packages/naas-client/naas_client/_generated.py

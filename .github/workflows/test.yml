@@ -80,7 +80,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv sync --package naas --extra dev --extra vault --extra aws --package naas-client
+          uv sync --package naas --extra dev --extra vault --extra aws --package naas-api-client
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4

@@ -15,7 +15,7 @@ NAAS provides a production-ready REST API for [Netmiko](https://github.com/ktbye
 ```bash
 # Start with Docker Compose
 git clone https://github.com/lykinsbd/naas.git
-cd naas
+cd naas/packages/naas
 docker compose up -d
 
 # Send a command

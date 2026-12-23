@@ -10,7 +10,7 @@ The Helm chart in `charts/naas/` is the recommended way to deploy NAAS on Kubern
 
 - Kubernetes 1.27+
 - Helm 3.x
-- A container image of NAAS accessible to your cluster
+- Access to the NAAS container images on GHCR (`ghcr.io/lykinsbd/naas` and `ghcr.io/lykinsbd/naas-mcp`). Images are published on each release tag starting with 2.3.0; earlier versions have no published image.
 
 ### Quick Start
 
@@ -173,6 +173,9 @@ The bundled Redis is a single-replica deployment with no persistence — suitabl
 ## Raw Manifests (Alternative)
 
 If you cannot use Helm, plain YAML manifests are available in `k8s/`.
+
+!!! note "Image tags"
+    The manifests pin `ghcr.io/lykinsbd/naas:<version>`. Images are published to GHCR on each release tag starting with 2.3.0; `inv release-bump` updates the pin on final releases.
 
 ### Applying Manifests
 

@@ -2,7 +2,7 @@
 
 `mcp-server-naas` is an [MCP](https://modelcontextprotocol.io/) server that exposes NAAS operations as discoverable tools and resources for AI assistants like Claude, Cursor, and ChatGPT.
 
-Built with [FastMCP 3.0](https://gofastmcp.com/), it translates MCP tool calls into NAAS API requests via the `naas-client` Python SDK. All auth, RBAC, context authorization, and audit logging still apply — the MCP server is a thin client, not a bypass.
+Built with [FastMCP 3.0](https://gofastmcp.com/), it translates MCP tool calls into NAAS API requests via the `naas-api-client` Python SDK. All auth, RBAC, context authorization, and audit logging still apply — the MCP server is a thin client, not a bypass.
 
 ## Installation
 
@@ -315,7 +315,7 @@ Guided troubleshooting workflow that checks version, interfaces, logs, and CPU.
 
 When a tool encounters an error, the MCP server returns it as an error result that the AI can interpret:
 
-- **Job failures** (connection timeout, auth failure, config rejected) — the tool raises the error from `naas-client`, which FastMCP surfaces to the AI with the error message.
+- **Job failures** (connection timeout, auth failure, config rejected) — the tool raises the error from `naas-api-client`, which FastMCP surfaces to the AI with the error message.
 - **API errors** (404 not found, 429 rate limited, 403 forbidden) — surfaced as MCP tool errors.
 - **Timeouts** — if a job doesn't complete within `NAAS_MCP_JOB_TIMEOUT`, the tool raises a timeout error.
 

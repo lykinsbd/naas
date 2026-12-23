@@ -355,17 +355,33 @@ This pattern is described in ADR 0011 § "Fixing bugs found during a release" an
 | Branch hotfixes from `main` | Branch from `release/X.Y` |
 | Delete `release/X.Y` branches | Keep them forever (protected by repo ruleset) |
 
+### What gets published
+
+| Artifact | Trigger | Workflow | Destination |
+| --- | --- | --- | --- |
+| GitHub Release (Postman + OpenAPI) | `vX.Y.Z[bN\|rcN]` tag | `release.yml` | GitHub Releases |
+| Container images `naas`, `naas-mcp` | `vX.Y.Z[bN\|rcN]` tag | `release.yml` (`images` job) | `ghcr.io/lykinsbd/naas`, `ghcr.io/lykinsbd/naas-mcp` (linux/amd64, linux/arm64) |
+| `naas-api-client` | `client-vX.Y.Z...` tag | `publish-pypi.yml` | PyPI |
+| `mcp-server-naas` | `mcp-vX.Y.Z...` tag | `publish-pypi.yml` | PyPI |
+
+- **Images** are tagged with the bare version (`2.3.0rc2`). Final versions also get `X.Y` and `latest`. Prereleases never move `latest`.
+- **PyPI packages** are released independently of the server with `uv run invoke release-package client|mcp VERSION` (also supports `--dry-run` and `--no-push`). It bumps the package version, runs `uv lock`, commits `chore(release): <pypi-name> <version>`, tags `client-vVERSION` or `mcp-vVERSION`, and pushes atomically. `publish-pypi.yml` fails if the tag version differs from the package's `pyproject.toml`.
+- **Trusted publishing:** PyPI authenticates the workflow by OIDC; there is no API token. The trusted publishers on PyPI are registered for workflow `publish-pypi.yml` and GitHub environments `pypi` (`naas-api-client`) and `pypi-mcp` (`mcp-server-naas`). Do not rename the workflow or the environments without updating PyPI.
+- **GHCR visibility:** the first push creates each package as private. Set `naas` and `naas-mcp` to public in the package settings on GitHub (once) so users can pull without credentials.
+- The client's PyPI name is `naas-api-client` (`naas-client` is taken on PyPI). The import package is still `naas_client`.
+
 ### Version bump locations
 
 - **Only edit:** `packages/naas/pyproject.toml` — but use `inv release-bump`, not a hand edit.
-- **Auto-updated by `inv release-bump`:** `uv.lock`, `CHANGELOG.md` (final releases only), `k8s/api/deployment.yaml`, `k8s/worker/deployment.yaml`.
+- **Auto-updated by `inv release-bump`:** `uv.lock`, `CHANGELOG.md` (final releases only), `k8s/api/deployment.yaml`, `k8s/worker/deployment.yaml`, `charts/naas/Chart.yaml` (`appVersion`, final releases only).
 - **Never edit by hand for releases:** `CHANGELOG.md` content above the towncrier marker. (It IS fine to edit older CHANGELOG.md content for typo fixes or back-corrections — those are normal docs PRs to develop.)
 
 ### What CI does for releases
 
-CI's only release job is to create the GitHub Release artifact after a tag is pushed:
+CI's release jobs run after a tag is pushed (see [What gets published](#what-gets-published)):
 
-- `release.yml` (triggered by `push: tags: 'v*'`) validates the tag, extracts the changelog excerpt for finals (or renders unconsumed fragments via `towncrier build --draft` for prereleases), generates the Postman + OpenAPI release artifacts, and creates the GitHub Release.
+- `release.yml` (triggered by `push: tags: 'v*'`) validates the tag, extracts the changelog excerpt for finals (or renders unconsumed fragments via `towncrier build --draft` for prereleases), generates the Postman + OpenAPI release artifacts, and creates the GitHub Release. Its `images` job then builds and pushes the GHCR images.
+- `publish-pypi.yml` (triggered by `client-v*` / `mcp-v*` tags) builds and publishes the PyPI packages.
 - `sync-release.yml` (triggered when a `release/X.Y → main` PR merges, finals only) opens the `main → develop` sync PR and the develop-bump PR.
 
 CI does NOT bump versions, write to `CHANGELOG.md`, push tags, or commit to branches. All of that is the human's responsibility, done in one shot via `inv release-bump`.
