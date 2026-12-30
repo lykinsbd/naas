@@ -1,4 +1,4 @@
-# naas-client
+# naas-api-client
 
 Python client library for [NAAS](https://github.com/lykinsbd/naas) (Netmiko As A Service).
 
@@ -7,7 +7,7 @@ Provides both synchronous and asynchronous clients with typed responses, job pol
 ## Installation
 
 ```bash
-pip install naas-client
+pip install naas-api-client
 ```
 
 ## Quick Start

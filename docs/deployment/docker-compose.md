@@ -7,9 +7,10 @@ Docker Compose is the recommended way to deploy NAAS for development and small p
 ```bash
 # Clone repository
 git clone https://github.com/lykinsbd/naas.git
-cd naas
+cd naas/packages/naas
 
-# Start all services
+# Start all services (pulls ghcr.io/lykinsbd/naas, published from 2.3.0;
+# set NAAS_VERSION to pin a tag, or use `docker compose up -d --build` to build locally)
 docker compose up -d
 
 # Check status

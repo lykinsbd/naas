@@ -11,7 +11,7 @@ NAAS is a REST API wrapper for [Netmiko](https://github.com/ktbyers/netmiko) tha
 
 - **Asynchronous job processing** — Commands run in background workers; the API returns immediately with a job ID
 - **Broad device support** — Works with any device Netmiko supports (Cisco IOS/NX-OS, Arista EOS, Juniper Junos, Palo Alto, and many others)
-- **Python client & CLI** — `pip install naas-client[cli]` for typed API access and terminal usage
+- **Python client & CLI** — `pip install naas-api-client[cli]` for typed API access and terminal usage
 - **Authentication & RBAC** — HTTPS, HTTP Basic Auth, JWT API keys with role-based access control (admin/operator/viewer)
 - **Context routing** — Route jobs to workers in specific network segments, VRFs, or geographies
 - **Job lifecycle** — Query status, wait for completion, cancel in-flight jobs, replay failed jobs

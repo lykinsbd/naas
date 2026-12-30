@@ -1,0 +1,1 @@
+Fix the release CI: make the `release_bump` chart-pin unit test independent of changelog fragments (it failed on release branches after towncrier consumed them), and drop the `alex` Vale package whose generated rules Vale cannot parse.

@@ -48,6 +48,8 @@ autodetect
 Autodetect
 onboarding
 hardcoded
+hotfix
+SSHDetect
 
 # Network terms
 IP

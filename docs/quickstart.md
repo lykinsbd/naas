@@ -17,9 +17,11 @@ Get NAAS up and running in 5 minutes using Docker Compose.
 
 ## 1. Clone and start
 
+The compose file lives in `packages/naas/`. `docker compose up -d` pulls the published image from GHCR (`NAAS_VERSION` selects the tag, default `latest`; published starting with 2.3.0). To build the image from your checkout instead, run `docker compose up -d --build`.
+
 ```bash
 git clone https://github.com/lykinsbd/naas.git
-cd naas
+cd naas/packages/naas
 docker compose up -d
 curl -k https://localhost:8443/v2/healthcheck
 ```
@@ -45,7 +47,7 @@ The default `docker-compose.yml` ships with Basic Auth credentials `admin:admin`
 === "Python Client"
 
     ```bash
-    pip install naas-client
+    pip install naas-api-client
     ```
 
     ```python
@@ -64,7 +66,7 @@ The default `docker-compose.yml` ships with Basic Auth credentials `admin:admin`
 === "CLI"
 
     ```bash
-    pip install naas-client[cli]
+    pip install naas-api-client[cli]
 
     naas --url https://localhost:8443 --username admin --password admin --no-verify \
       send-command --host 192.168.1.1 --platform cisco_ios --wait "show version"
