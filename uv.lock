@@ -2390,7 +2390,7 @@ wheels = [
 
 [[package]]
 name = "naas"
-version = "2.3.0"
+version = "2.4.0a1"
 source = { editable = "packages/naas" }
 dependencies = [
     { name = "aniso8601" },
