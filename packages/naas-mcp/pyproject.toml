@@ -20,7 +20,7 @@ dependencies = [
     "fastmcp>=3.4.10,<4",
     "naas-api-client>=1.0.0a1",
     "pyjwt>=2.15.1",
-    "redis>=8.0.1",
+    "redis>=8.2.1",
 ]
 
 [project.optional-dependencies]
